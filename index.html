@@ -1,401 +1,807 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101820">
   <title>Christopher State RP</title>
   <style>
-    * { box-sizing: border-box; }
-    html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; background: #77b5df; font-family: Arial, sans-serif; }
-    canvas { display: block; }
-    #topbar {
-      position: fixed; top: 18px; left: 18px; z-index: 10;
-      min-width: 220px; color: white; text-shadow: 1px 1px 2px #000;
-      font-weight: 700; letter-spacing: .3px;
+    :root{color-scheme:dark;--glass:rgba(9,17,25,.86);--green:#55e27a;--blue:#6fcaff}
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#85b9d1;color:#fff;font:14px Arial,sans-serif}
+    body{overscroll-behavior:none}
+    canvas.game{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+    button,input,select{font:inherit}
+    button{border:0;color:#fff;background:#1b3341;border-radius:12px;padding:12px 14px;font-weight:700;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
+    button:active{filter:brightness(1.25);transform:scale(.98)}
+    input,select{width:100%;padding:13px;border:1px solid #536a78;border-radius:10px;background:#10212c;color:#fff}
+    .hidden{display:none!important}
+    #menu,#panel{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:linear-gradient(145deg,rgba(14,32,55,.97),rgba(4,9,15,.98));overflow:auto}
+    .card{width:min(560px,100%);max-height:100%;overflow:auto;padding:22px;border:1px solid #526879;border-radius:20px;background:rgba(9,20,29,.97);box-shadow:0 20px 70px #0009}
+    h1,h2{margin:0 0 10px}h1{font-size:clamp(24px,6vw,36px)}h2{font-size:23px}
+    .subtle{color:#c2d1da;line-height:1.45}
+    .field{display:grid;gap:6px;margin:12px 0}
+    .servers,.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .server{min-height:56px;background:#173344;border:1px solid #476579}
+    .server small{display:block;color:#9eb8c7;font-weight:400;margin-top:3px}
+    .primary{background:#14733b}.danger{background:#71313a}.wide{width:100%;margin-top:8px}
+    #hud{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));padding:10px 12px;border-radius:13px;background:var(--glass);line-height:1.55;max-width:min(330px,53vw);text-shadow:0 1px 2px #000}
+    #hud b{color:var(--green)}#location{color:#e6f4ff}
+    #rightHud{position:fixed;z-index:5;top:max(10px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));width:min(230px,42vw);padding:10px;border-radius:13px;background:var(--glass);text-align:right}
+    #minimap{position:fixed;z-index:5;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));width:132px;height:132px;border:3px solid #fff;border-radius:50%;background:#34553c;overflow:hidden}
+    #mapCanvas{width:100%;height:100%}
+    #chat{position:fixed;z-index:6;left:max(10px,env(safe-area-inset-left));bottom:154px;width:min(290px,55vw);height:126px;padding:8px;border-radius:10px;background:rgba(0,0,0,.5);overflow:auto;font-size:12px;line-height:1.5;pointer-events:none}
+    #chat div{overflow-wrap:anywhere}
+    #chatForm{position:fixed;z-index:7;left:max(10px,env(safe-area-inset-left));bottom:285px;width:min(280px,55vw);display:flex;gap:5px}
+    #chatForm input{padding:9px;min-width:0}#chatForm button{padding:8px 10px}
+    #controls{position:fixed;z-index:8;left:max(10px,calc(env(safe-area-inset-left) + 10px));bottom:max(12px,calc(env(safe-area-inset-bottom) + 10px));display:flex;align-items:flex-end;gap:10px}
+    #movePad{display:grid;grid-template-columns:repeat(3,52px);grid-template-rows:repeat(2,52px);gap:5px}
+    #movePad button{padding:0;border-radius:16px;background:rgba(13,27,37,.82);font-size:20px}
+    #movePad [data-move="w"]{grid-column:2}#movePad [data-move="a"]{grid-column:1;grid-row:2}#movePad [data-move="s"]{grid-column:2;grid-row:2}#movePad [data-move="d"]{grid-column:3;grid-row:2}
+    #actions{display:grid;grid-template-columns:repeat(2,52px);grid-template-rows:repeat(2,52px);gap:5px}
+    #actions button{height:52px;padding:3px;border-radius:16px;background:rgba(17,44,55,.88);font-size:17px}
+    #speed{position:fixed;z-index:6;right:155px;bottom:max(24px,calc(env(safe-area-inset-bottom) + 22px));padding:9px 12px;border-radius:30px;background:var(--glass);font-weight:bold}
+    #toast{position:fixed;z-index:40;left:50%;top:20%;transform:translateX(-50%);padding:11px 16px;border-radius:22px;background:#101820eF;opacity:0;pointer-events:none;transition:opacity .2s}
+    #toast.show{opacity:1}
+    #panel{z-index:25;background:rgba(0,0,0,.64)}
+    #panel .card{max-height:min(88vh,780px)}
+    #panelBody{display:grid;gap:8px;margin:12px 0}
+    #panelBody p{margin:4px 0;color:#d6e0e6;line-height:1.45}
+    .item{padding:10px;border-radius:9px;background:#172b37}
+    #closePanel{width:100%;background:#354a57}
+    .hint{font-size:12px;color:#b9c9d2}
+    @media(max-width:700px){
+      #hud{font-size:11px;max-width:53vw;padding:8px}
+      #rightHud{font-size:11px;width:40vw;padding:8px}
+      #minimap{width:112px;height:112px}
+      #movePad{grid-template-columns:repeat(3,46px);grid-template-rows:repeat(2,46px)}
+      #actions{grid-template-columns:repeat(2,46px);grid-template-rows:repeat(2,46px)}
+      #actions button{height:46px;font-size:15px}
+      #chat{height:94px;bottom:132px;width:40vw;font-size:11px}
+      #chatForm{bottom:232px;width:40vw}
+      #speed{right:max(124px,calc(env(safe-area-inset-right) + 124px));bottom:155px;font-size:12px}
     }
-    #brand { font-size: 22px; color: #fff; }
-    #brand span { color: #62e96d; }
-    #stats { margin-top: 8px; font-size: 14px; }
-    #mission {
-      position: fixed; top: 18px; right: 18px; z-index: 10;
-      width: 260px; padding: 12px 14px; color: white;
-      background: rgba(8, 18, 28, .82); border-left: 4px solid #61d86b;
-      border-radius: 6px; font-size: 14px;
-    }
-    #mission b { display: block; margin-bottom: 5px; color: #61d86b; }
-    #minimap {
-      position: fixed; right: 22px; bottom: 22px; z-index: 10;
-      width: 170px; height: 170px; overflow: hidden;
-      border: 4px solid rgba(255,255,255,.9); border-radius: 50%;
-      background: #4a7655; box-shadow: 0 4px 18px rgba(0,0,0,.45);
-    }
-    #mapCanvas { width: 100%; height: 100%; }
-    #wanted { position: absolute; right: 190px; bottom: 24px; z-index: 11; color: white; font-size: 24px; text-shadow: 1px 1px 2px #000; }
-    #controls {
-      position: fixed; left: 16px; bottom: 18px; z-index: 10;
-      display: flex; gap: 8px; align-items: flex-end;
-    }
-    .pad { display: grid; grid-template-columns: repeat(3, 58px); grid-template-rows: repeat(3, 58px); gap: 4px; }
-    .action { display: grid; grid-template-columns: repeat(2, 58px); grid-template-rows: repeat(2, 58px); gap: 4px; }
-    button {
-      border: 1px solid rgba(255,255,255,.75); border-radius: 50%;
-      color: white; background: rgba(10,20,30,.68); font-size: 20px;
-      font-weight: 700; touch-action: none; user-select: none;
-    }
-    button:active, button.active { background: rgba(96,210,106,.82); }
-    #up { grid-column: 2; } #left { grid-column: 1; grid-row: 2; } #down { grid-column: 2; grid-row: 2; } #right { grid-column: 3; grid-row: 2; }
-    #enter { grid-column: 1; } #brake { grid-column: 2; } #gas { grid-column: 1; grid-row: 2; }
-    #crosshair {
-      position: fixed; left: 50%; top: 50%; z-index: 9;
-      width: 6px; height: 6px; margin: -3px 0 0 -3px;
-      border: 1px solid white; border-radius: 50%; opacity: .7;
-    }
-    #toast {
-      position: fixed; left: 50%; bottom: 205px; z-index: 12;
-      transform: translateX(-50%); padding: 10px 16px;
-      color: white; background: rgba(0,0,0,.78); border-radius: 20px;
-      opacity: 0; transition: opacity .25s; pointer-events: none;
-    }
-    @media (max-width: 760px) {
-      #mission { top: 10px; right: 10px; width: 190px; font-size: 12px; }
-      #topbar { top: 10px; left: 10px; }
-      #brand { font-size: 16px; }
-      #minimap { width: 120px; height: 120px; }
-      #wanted { right: 145px; bottom: 20px; }
-      .pad { grid-template-columns: repeat(3, 48px); grid-template-rows: repeat(3, 48px); }
-      .action { grid-template-columns: repeat(2, 48px); grid-template-rows: repeat(2, 48px); }
-      button { font-size: 16px; }
+    @media(orientation:landscape) and (max-height:500px){
+      #hud,#rightHud{top:5px}#minimap{width:90px;height:90px}
+      #movePad{grid-template-columns:repeat(3,42px);grid-template-rows:repeat(2,42px)}
+      #actions{grid-template-columns:repeat(2,42px);grid-template-rows:repeat(2,42px)}
+      #actions button{height:42px}
+      #chat{bottom:112px;height:74px}#chatForm{bottom:192px}
     }
   </style>
   <script src="./vendor/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/gun@0.2020.1240/gun.js"></script>
 </head>
 <body>
-  <div id="topbar">
-    <div id="brand">CHRISTOPHER <span>STATE RP</span></div>
-    <div id="stats">💵 $<span id="money">5000</span> &nbsp; ❤️ <span id="health">100</span> &nbsp; <span id="role">Civil</span></div>
-  </div>
-  <div id="mission"><b>MISIÓN ACTIVA</b><span id="missionText">Ve al punto verde para comenzar.</span></div>
-  <div id="wanted">☆☆☆☆☆</div>
-  <div id="minimap"><canvas id="mapCanvas" width="170" height="170"></canvas></div>
-  <div id="crosshair"></div>
-  <div id="toast"></div>
+  <section id="menu">
+    <div class="card">
+      <h1>🌆 CHRISTOPHER STATE RP</h1>
+      <p class="subtle">Crea tu personaje y entra a una ciudad abierta de roleplay. Toca el suelo para girar la cámara y usa los controles para moverte.</p>
+      <label class="field">Nombre del personaje
+        <input id="nameInput" maxlength="24" autocomplete="nickname" value="Christopher Valdez" placeholder="Tu nombre RP">
+      </label>
+      <label class="field">Ropa
+        <select id="clothes">
+          <option value="#18212b">⚫ Ropa negra</option>
+          <option value="#2459a6">👮 Uniforme azul</option>
+          <option value="#f0f0e9">🥼 Ropa blanca</option>
+          <option value="#a83232">🔴 Ropa roja</option>
+          <option value="#27834b">🟢 Ropa verde</option>
+          <option value="#b58a43">🟡 Ropa dorada</option>
+        </select>
+      </label>
+      <p><b>Elige tu servidor:</b></p>
+      <div class="servers">
+        <button class="server" data-server="espana1">🇪🇸 España 1<small>Chat y jugadores compartidos</small></button>
+        <button class="server" data-server="espana2">🇪🇸 España 2<small>Chat y jugadores compartidos</small></button>
+        <button class="server" data-server="latam1">🌎 Latinoamérica 1<small>Chat y jugadores compartidos</small></button>
+        <button class="server" data-server="rd1">🇩🇴 República Dominicana 1<small>Chat y jugadores compartidos</small></button>
+      </div>
+      <p class="hint">Multijugador mediante Gun.js y relays públicos; disponibilidad sujeta a esos servicios.</p>
+    </div>
+  </section>
 
-  <div id="controls">
-    <div class="pad">
-      <button id="up" data-key="KeyW">▲</button>
-      <button id="left" data-key="KeyA">◀</button>
-      <button id="down" data-key="KeyS">▼</button>
-      <button id="right" data-key="KeyD">▶</button>
+  <section id="panel" class="hidden" aria-modal="true" role="dialog">
+    <div class="card">
+      <h2 id="panelTitle"></h2>
+      <div id="panelBody"></div>
+      <button id="closePanel">⬅️ Volver a la ciudad</button>
     </div>
-    <div class="action">
-      <button id="enter" data-key="KeyE">E</button>
-      <button id="brake" data-key="KeyB">▮▮</button>
-      <button id="gas" data-key="ShiftLeft">▲</button>
+  </section>
+
+  <div id="hud" class="hidden"><b>CHRISTOPHER STATE</b><br><span id="hudPlayer">👤 Christopher</span> · <span id="hudJob">Civil</span><br>
+    💵 $<span id="cash">10000</span> · 🏦 $<span id="bank">5000</span><br>
+    ❤️ <span id="health">100</span> · 🍔 <span id="hunger">90</span> · 💧 <span id="thirst">90</span><br>
+    ⛽ <span id="fuel">100</span>% · <span id="stars">☆☆☆☆☆</span><br>
+    <span id="hudServer">🌐 Sin servidor</span>
+  </div>
+  <div id="rightHud" class="hidden"><b id="location">📍 Ciudad RP</b><br><span id="nearHint">Toca ✋ para interactuar</span><br>👥 <span id="online">1</span> en línea</div>
+  <div id="chatForm" class="hidden"><input id="chatInput" maxlength="160" placeholder="Mensaje global…"><button id="sendChat">➤</button></div>
+  <div id="chat" class="hidden" aria-live="polite"></div>
+  <div id="minimap" class="hidden"><canvas id="mapCanvas" width="160" height="160"></canvas></div>
+  <div id="speed" class="hidden">🚗 0 km/h</div>
+
+  <div id="controls" class="hidden">
+    <div id="movePad">
+      <button data-move="w" aria-label="Avanzar">⬆</button>
+      <button data-move="a" aria-label="Izquierda">⬅</button>
+      <button data-move="s" aria-label="Retroceder">⬇</button>
+      <button data-move="d" aria-label="Derecha">➡</button>
+    </div>
+    <div id="actions">
+      <button data-action="interact" aria-label="Interactuar">✋</button>
+      <button data-action="car" aria-label="Vehículo">🚗</button>
+      <button data-action="phone" aria-label="Teléfono">📱</button>
+      <button data-action="chat" aria-label="Chat">💬</button>
+      <button data-action="gas" aria-label="Acelerar">⏫</button>
+      <button data-action="brake" aria-label="Frenar">⏬</button>
     </div>
   </div>
+  <div id="toast" role="status"></div>
 
   <script>
   (() => {
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x77b5df);
-    scene.fog = new THREE.Fog(0x77b5df, 70, 260);
+    'use strict';
+    const $ = id => document.getElementById(id);
+    const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const serverNames = {espana1:'España 1',espana2:'España 2',latam1:'Latinoamérica 1',rd1:'República Dominicana 1'};
+    const places = [
+      {id:'policia',name:'👮 Departamento de Policía',sign:'POLICÍA',x:-65,z:-65,color:'#254f94'},
+      {id:'hospital',name:'🏥 Hospital Central',sign:'HOSPITAL',x:65,z:-65,color:'#dce4e5'},
+      {id:'dealer',name:'🏎️ Concesionario Premium',sign:'CONCESIONARIO',x:-65,z:65,color:'#6e4240'},
+      {id:'houses',name:'🏠 Agencia Inmobiliaria',sign:'INMOBILIARIA',x:65,z:65,color:'#b29470'},
+      {id:'bank',name:'🏦 Banco Central',sign:'BANCO',x:0,z:-145,color:'#8099a7'},
+      {id:'workshop',name:'🔧 Taller y Tuning',sign:'TALLER',x:145,z:0,color:'#777d7d'},
+      {id:'clothes',name:'👕 Tienda de Ropa',sign:'MODA',x:-145,z:0,color:'#954a78'},
+      {id:'market',name:'🛒 Supermercado',sign:'SUPERMERCADO',x:0,z:145,color:'#397953'},
+      {id:'armory',name:'🛡️ Armería Legal',sign:'ARMERÍA',x:145,z:-145,color:'#50545a'},
+      {id:'gas',name:'⛽ Gasolinera',sign:'GASOLINA',x:-145,z:145,color:'#b26e37'},
+      {id:'jail',name:'⛓️ Cárcel de la Ciudad',sign:'CÁRCEL',x:-205,z:-65,color:'#555961'},
+      {id:'taxi',name:'🚕 Central de Taxis',sign:'TAXIS',x:145,z:145,color:'#aa8b2d'},
+      {id:'gang',name:'🔥 Barrio / Pandilla',sign:'BARRIO',x:-205,z:145,color:'#702f35'}
+    ];
 
-    const camera = new THREE.PerspectiveCamera(70, innerWidth / innerHeight, 0.1, 700);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-    renderer.setSize(innerWidth, innerHeight);
+    const state = {
+      name:'Christopher Valdez',server:'',cash:10000,bank:5000,health:100,hunger:90,thirst:90,fuel:100,
+      job:'Civil',gang:'',house:'Ninguna',wanted:0,cuffed:false,inCar:false,car:null,
+      ownedCar:null,inventory:['📱 Teléfono','🪪 DNI'],license:false,clothes:'#18212b',
+      yaw:0,pitch:.16,speed:0,keys:Object.create(null),players:Object.create(null),lastChat:0,
+      lastSent:0,gun:null,room:null,sendTimer:null,needFuel:true
+    };
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x89bdd9);
+    scene.fog = new THREE.Fog(0x89bdd9,90,430);
+    const camera = new THREE.PerspectiveCamera(67,innerWidth/innerHeight,.1,900);
+    const renderer = new THREE.WebGLRenderer({antialias:true,alpha:false});
+    renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.6));
+    renderer.setSize(innerWidth,innerHeight);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.domElement.className = 'game';
+    renderer.domElement.setAttribute('aria-label','Ciudad 3D. Desliza para girar la cámara.');
     document.body.prepend(renderer.domElement);
+    scene.add(new THREE.HemisphereLight(0xe4f6ff,0x40533b,1.15));
+    const sun = new THREE.DirectionalLight(0xffedc4,1.1);
+    sun.position.set(-80,120,-45);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);scene.add(sun);
 
-    scene.add(new THREE.HemisphereLight(0xbfe2ff, 0x3d4d31, 1.25));
-    const sun = new THREE.DirectionalLight(0xfff1c4, 1.1);
-    sun.position.set(-60, 100, -30);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.left = sun.shadow.camera.bottom = -120;
-    sun.shadow.camera.right = sun.shadow.camera.top = 120;
-    scene.add(sun);
-
-    const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(700, 700),
-      new THREE.MeshStandardMaterial({ color: 0x5f8a52, roughness: 1 })
-    );
-    ground.rotation.x = -Math.PI / 2;
-    ground.receiveShadow = true;
-    scene.add(ground);
-
-    const roadMat = new THREE.MeshStandardMaterial({ color: 0x30343a, roughness: 0.95 });
-    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xa9a9a3, roughness: 1 });
-    const roads = [];
-
-    function addRoad(x, z, w, d) {
-      const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(w + 5, 0.25, d + 5), sidewalkMat);
-      sidewalk.position.set(x, 0.12, z);
-      sidewalk.receiveShadow = true;
-      scene.add(sidewalk);
-      const road = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), roadMat);
-      road.position.set(x, 0.27, z);
-      road.receiveShadow = true;
-      scene.add(road);
-      roads.push({ x, z, w, d });
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(640,640),new THREE.MeshLambertMaterial({color:0x5c8b55}));
+    ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+    const roadMat = new THREE.MeshLambertMaterial({color:0x30353b});
+    const lineMat = new THREE.MeshBasicMaterial({color:0xd9d3a4});
+    function road(x,z,w,d){
+      const m=new THREE.Mesh(new THREE.BoxGeometry(w,.12,d),roadMat);m.position.set(x,.12,z);m.receiveShadow=true;scene.add(m);
+      if(w>d){
+        for(let p=x-w/2+8;p<x+w/2-5;p+=13){const mark=new THREE.Mesh(new THREE.BoxGeometry(5,.025,.22),lineMat);mark.position.set(p,.19,z);scene.add(mark)}
+      }else{
+        for(let p=z-d/2+8;p<z+d/2-5;p+=13){const mark=new THREE.Mesh(new THREE.BoxGeometry(.22,.025,5),lineMat);mark.position.set(x,.19,p);scene.add(mark)}
+      }
     }
-    addRoad(0, 0, 34, 520);
-    addRoad(0, 0, 520, 34);
-    addRoad(-180, 0, 34, 520);
-    addRoad(180, 0, 34, 520);
+    for(let i=-240;i<=240;i+=80){road(i,0,9,560);road(0,i,560,9)}
+    const windowColors=['#b9d7e6','#91b9cd','#e5d7b6','#33485b'];
+    const buildingTextures=new Map();
+    function makeBuildingTexture(color,sign){
+      const key=color+'|'+sign;
+      if(buildingTextures.has(key))return buildingTextures.get(key);
+      const c=document.createElement('canvas');c.width=512;c.height=512;const x=c.getContext('2d');
+      x.fillStyle=color;x.fillRect(0,0,512,512);
+      for(let y=70;y<490;y+=58)for(let a=24;a<490;a+=62){
+        x.fillStyle=windowColors[(a+y)%windowColors.length];x.fillRect(a,y,34,27);
+        x.fillStyle='#283641';x.fillRect(a,y+25,34,3);
+      }
+      x.fillStyle='#121b22';x.fillRect(0,0,512,54);
+      x.fillStyle='#fff';x.textAlign='center';x.font='bold 27px Arial';x.fillText(sign,256,37);
+      const texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+      buildingTextures.set(key,texture);return texture;
+    }
+    function building(x,z,w,d,h,color,sign=''){
+      const mat=new THREE.MeshLambertMaterial({map:makeBuildingTexture(color,sign)});
+      const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+      mesh.position.set(x,h/2+.18,z);mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);return mesh;
+    }
+    places.forEach(p=>building(p.x,p.z,31,25,20,p.color,p.sign));
+    for(let x=-240;x<=240;x+=40)for(let z=-240;z<=240;z+=40){
+      if(Math.abs(x%80)<18||Math.abs(z%80)<18)continue;
+      if(places.some(p=>Math.abs(p.x-x)<27&&Math.abs(p.z-z)<27))continue;
+      const h=12+((Math.abs(x*3+z*7)%29));
+      building(x,z,20,19,h,['#a89a87','#8198a4','#b5a08c','#c7c2ac','#7d8988'][Math.abs(x+z)%5]);
+    }
+    function palm(x,z){
+      const stem=new THREE.Mesh(new THREE.CylinderGeometry(.28,.42,6,7),new THREE.MeshLambertMaterial({color:0x87623e}));
+      stem.position.set(x,3,z);stem.castShadow=true;scene.add(stem);
+      const crown=new THREE.Mesh(new THREE.SphereGeometry(2.4,8,7),new THREE.MeshLambertMaterial({color:0x277543}));
+      crown.position.set(x,6.6,z);crown.scale.y=.48;scene.add(crown);
+    }
+    for(let a=-235;a<=235;a+=38){palm(17,a);palm(-17,a);palm(a,17);palm(a,-17)}
 
-    function laneMarks() {
-      const mat = new THREE.MeshBasicMaterial({ color: 0xf2e9aa });
-      for (let i = -250; i <= 250; i += 12) {
-        [[-5, i, 0.1, 5.5], [5, i, 0.1, 5.5], [i, -5, 5.5, 0.1], [i, 5, 5.5, 0.1],
-         [-185, i, 0.1, 5.5], [-175, i, 0.1, 5.5], [175, i, 0.1, 5.5], [185, i, 0.1, 5.5]]
-        .forEach(([x, z, w, d]) => {
-          if (Math.abs(z) > 17) {
-            const mark = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), mat);
-            mark.position.set(x, 0.34, z);
-            scene.add(mark);
+    function makePerson(color=0x315eaa){
+      const group=new THREE.Group();
+      const legs=new THREE.Mesh(new THREE.BoxGeometry(.65,.9,.42),new THREE.MeshLambertMaterial({color:0x263344}));legs.position.y=.48;group.add(legs);
+      const torso=new THREE.Mesh(new THREE.BoxGeometry(.82,1,.48),new THREE.MeshLambertMaterial({color}));torso.position.y=1.38;torso.castShadow=true;group.add(torso);
+      const head=new THREE.Mesh(new THREE.SphereGeometry(.31,12,10),new THREE.MeshLambertMaterial({color:0xc88d69}));head.position.y=2.1;group.add(head);
+      group.userData.torso=torso;return group;
+    }
+    const player=makePerson(0x18212b);player.position.set(0,0,27);scene.add(player);
+    const npcs=[];
+    for(let i=0;i<16;i++){
+      const n=makePerson([0xa74d42,0x4562a1,0x4a8761,0xb28b44,0xeeeeea][i%5]);
+      n.position.set((Math.random()-.5)*410,0,(Math.random()-.5)*410);
+      n.userData.dir=Math.random()*Math.PI*2;n.userData.speed=.35+Math.random()*.55;
+      scene.add(n);npcs.push(n);
+    }
+
+    function makeCar(color=0x333333){
+      const g=new THREE.Group();
+      const body=new THREE.Mesh(new THREE.BoxGeometry(2.3,.85,4.6),new THREE.MeshPhongMaterial({color,shininess:85}));
+      body.position.y=.82;body.castShadow=true;g.add(body);
+      const roof=new THREE.Mesh(new THREE.BoxGeometry(1.9,.78,2.2),new THREE.MeshPhongMaterial({color:0x17232b,shininess:100}));
+      roof.position.set(0,1.54,-.22);g.add(roof);
+      for(const x of [-1.12,1.12])for(const z of [-1.48,1.48]){
+        const w=new THREE.Mesh(new THREE.CylinderGeometry(.4,.4,.3,14),new THREE.MeshLambertMaterial({color:0x111111}));
+        w.rotation.z=Math.PI/2;w.position.set(x,.43,z);g.add(w);
+      }
+      scene.add(g);return g;
+    }
+    const cars=[];
+    [[0,23,0,0x343b44],[-76,38,0,0xcc2929],[-64,38,0,0xf2eee3],[-52,38,0,0x2454a2],[180,-38,Math.PI,0xe6b52d]]
+      .forEach(([x,z,r,c])=>{const car=makeCar(c);car.position.set(x,0,z);car.rotation.y=r;cars.push(car)});
+
+    let remoteLayer=null;
+    function safeNumber(value,fallback=0){const n=Number(value);return Number.isFinite(n)?clamp(n,-280,280):fallback}
+    function toast(message){
+      const el=$('toast');el.textContent=message;el.classList.add('show');
+      clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('show'),2400);
+    }
+    function logChat(message){
+      const row=document.createElement('div');row.textContent=message;$('chat').appendChild(row);
+      while($('chat').children.length>45)$('chat').firstElementChild.remove();
+      $('chat').scrollTop=$('chat').scrollHeight;
+    }
+    function setHud(){
+      $('hudPlayer').textContent='👤 '+state.name;
+      $('hudJob').textContent=state.gang||state.job;
+      $('cash').textContent=Math.floor(state.cash).toLocaleString('es');
+      $('bank').textContent=Math.floor(state.bank).toLocaleString('es');
+      $('health').textContent=Math.round(state.health);$('hunger').textContent=Math.round(state.hunger);
+      $('thirst').textContent=Math.round(state.thirst);$('fuel').textContent=Math.round(state.fuel);
+      $('stars').textContent='⭐'.repeat(state.wanted)+'☆'.repeat(5-state.wanted);
+      $('hudServer').textContent='🌐 '+(serverNames[state.server]||'Sin servidor')+(state.cuffed?' · ⛓️ Esposado':'');
+    }
+    function pay(amount){
+      if(state.cash<amount){toast('No tienes suficiente efectivo.');return false}
+      state.cash-=amount;setHud();return true;
+    }
+    function earn(amount,message){
+      state.cash+=amount;setHud();toast(message+' +$'+amount);
+    }
+    function setPanel(title,html){
+      $('panelTitle').textContent=title;$('panelBody').innerHTML=html;$('panel').classList.remove('hidden');
+    }
+    function closePanel(){$('panel').classList.add('hidden')}
+    $('closePanel').addEventListener('click',closePanel);
+
+    function buttons(items){
+      return items.map(i=>`<button class="wide ${i.class||''}" data-action="${i.action}" ${i.value!==undefined?`data-value="${escapeHTML(i.value)}"`:''}>${i.label}</button>`).join('');
+    }
+    function simplePanel(){
+      setPanel('🌆 Ciudad RP',buttons([
+        {action:'inventory',label:'🎒 Mi inventario'},
+        {action:'jobs',label:'💼 Trabajos y facciones'},
+        {action:'gps',label:'📍 GPS de la ciudad'},
+        {action:'emotes',label:'🎭 Acciones RP'},
+        {action:'admin',label:'🛠️ Administración'}
+      ]));
+    }
+    function openPlace(p){
+      const jobs=['Policía','SWAT','Detective','Médico','Enfermero','Mecánico','Taxista','Camionero','Vendedor','Banquero','Guardia de prisión'];
+      let html='';
+      switch(p.id){
+        case 'policia':
+          html='<p>Reclutamiento, denuncias y herramientas de servicio.</p>'+buttons([
+            ...['Policía','SWAT','Detective'].map(j=>({action:'job',value:j,label:'📝 Reclutamiento '+j})),
+            {action:'policeTools',label:'⛓️ Esposas · multas · cárcel'},
+            {action:'report',label:'🚨 Poner denuncia'},
+            {action:'payFine',label:'💵 Pagar multa $500'}
+          ]);break;
+        case 'hospital':
+          html=buttons([
+            {action:'heal',label:'❤️ Curarme $200'},
+            {action:'job',value:'Médico',label:'🚑 Reclutamiento Médico'},
+            {action:'job',value:'Enfermero',label:'🩺 Reclutamiento Enfermero'},
+            {action:'revive',label:'💉 Revivir ciudadano · $700'}
+          ]);break;
+        case 'dealer':
+          html='<p>Los vehículos comprados aparecen en el concesionario.</p>'+buttons([
+            {action:'buyCar',value:'compact',label:'🚗 Económico · $3,500'},
+            {action:'buyCar',value:'sport',label:'🔴 Deportivo · $7,000'},
+            {action:'buyCar',value:'suv',label:'⚪ SUV Premium · $10,000'},
+            {action:'buyCar',value:'luxury',label:'⚫ Sedán de lujo · $15,000'},
+            {action:'buyCar',value:'super',label:'🟡 Superdeportivo · $28,000'},
+            {action:'buyCar',value:'patrol',label:'🚔 Patrulla · $18,000'}
+          ]);break;
+        case 'houses':
+          html=`<p>Propiedad actual: ${escapeHTML(state.house)}</p>`+buttons([
+            {action:'buyHouse',value:'Apartamento',label:'🏢 Apartamento · $9,000'},
+            {action:'buyHouse',value:'Casa familiar',label:'🏡 Casa familiar · $22,000'},
+            {action:'buyHouse',value:'Casa con piscina',label:'🏊 Casa con piscina · $45,000'},
+            {action:'buyHouse',value:'Mansión',label:'🏰 Mansión · $90,000'},
+            {action:'sleep',label:'🛏️ Dormir en casa'}
+          ]);break;
+        case 'bank':
+          html=`<p>Efectivo $${Math.floor(state.cash)} · Banco $${Math.floor(state.bank)}</p>`+buttons([
+            {action:'deposit',label:'⬇️ Depositar $1,000'},
+            {action:'withdraw',label:'⬆️ Retirar $1,000'},
+            {action:'job',value:'Banquero',label:'💼 Trabajar como banquero'},
+            {action:'shift',value:'900',label:'💵 Completar turno · +$900'}
+          ]);break;
+        case 'workshop':
+          html=buttons([
+            {action:'repair',label:'🔧 Reparar vehículo · $300'},
+            {action:'tune',label:'🎨 Aplicar tuning · $800'},
+            {action:'job',value:'Mecánico',label:'🧑‍🔧 Reclutamiento Mecánico'}
+          ]);break;
+        case 'clothes':
+          html=buttons([
+            {action:'wardrobe',value:'#18212b',label:'⚫ Ropa negra · $200'},
+            {action:'wardrobe',value:'#2459a6',label:'🔵 Uniforme azul · $200'},
+            {action:'wardrobe',value:'#f0f0e9',label:'⚪ Ropa blanca · $200'},
+            {action:'wardrobe',value:'#a83232',label:'🔴 Ropa roja · $200'},
+            {action:'barber',label:'💈 Barbería · $150'}
+          ]);break;
+        case 'market':
+          html=buttons([
+            {action:'eat',label:'🍔 Comprar comida y comer · $80'},
+            {action:'drink',label:'💧 Comprar agua y beber · $50'},
+            {action:'storeFood',label:'🎒 Guardar hamburguesa · $80'},
+            {action:'job',value:'Vendedor',label:'💼 Trabajar aquí'}
+          ]);break;
+        case 'armory':
+          html='<p>Artículos de roleplay. No hay armas funcionales ni combate.</p>'+buttons([
+            {action:'license',label:'🪪 Licencia de armas · $1,000'},
+            {action:'buyItem',value:'🔫 Pistola de entrenamiento|2500',label:'🔫 Pistola de entrenamiento · $2,500'},
+            {action:'buyItem',value:'🦺 Chaleco RP|1800',label:'🦺 Chaleco RP · $1,800'}
+          ]);break;
+        case 'gas':
+          html=`<p>Combustible: ${Math.round(state.fuel)}%</p>`+buttons([
+            {action:'fillFuel',label:'⛽ Llenar tanque · $250'},
+            {action:'buyItem',value:'⛽ Bidón de gasolina|300',label:'🎒 Comprar bidón · $300'}
+          ]);break;
+        case 'jail':
+          html='<p>La condena RP se cumple en esta zona.</p>'+buttons([
+            {action:'release',label:'🔓 Salir si cumplí condena'},
+            {action:'job',value:'Guardia de prisión',label:'👮 Reclutamiento de guardias'}
+          ]);break;
+        case 'taxi':
+          html=buttons([
+            {action:'job',value:'Taxista',label:'🚕 Reclutamiento Taxista'},
+            {action:'shift',value:'650',label:'🧑 Completar viaje · +$650'},
+            {action:'job',value:'Camionero',label:'🚚 Reclutamiento Camionero'},
+            {action:'shift',value:'1200',label:'📦 Completar entrega · +$1,200'}
+          ]);break;
+        case 'gang':
+          html='<p>Zona de roleplay peligrosa. Las acciones criminales solo afectan tu personaje.</p>'+buttons([
+            {action:'gang',label:'🔥 Unirme a la pandilla'},
+            {action:'blackMarket',label:'🕶️ Mercado negro'}
+          ]);break;
+      }
+      setPanel(p.name,html);
+    }
+    function nearestPlace(){
+      const o=state.inCar?state.car:player;
+      let found=null,dist=Infinity;
+      for(const p of places){const d=Math.hypot(o.position.x-p.x,o.position.z-p.z);if(d<dist){found=p;dist=d}}
+      return dist<31?found:null;
+    }
+    function interact(){
+      if(state.cuffed){toast('Estás esposado.');return}
+      const p=nearestPlace();if(p)openPlace(p);else simplePanel();
+    }
+    function openInventory(){
+      setPanel('🎒 Inventario',state.inventory.length?state.inventory.map(x=>`<div class="item">${escapeHTML(x)}</div>`).join(''):'<p>Inventario vacío.</p>');
+    }
+    function openJobs(){
+      const jobs=['Policía','SWAT','Detective','Médico','Enfermero','Mecánico','Taxista','Camionero','Vendedor','Banquero','Guardia de prisión'];
+      setPanel('💼 Trabajos y facciones',buttons(jobs.map(j=>({action:'job',value:j,label:'📝 Solicitar: '+j}))));
+    }
+    function gpsPanel(){
+      setPanel('📍 GPS de la ciudad',buttons(places.map(p=>({action:'teleport',value:p.id,label:p.name}))));
+    }
+    function phonePanel(){
+      setPanel('📱 Christopher Phone',buttons([
+        {action:'phoneBank',label:'🏦 Billetera y banco'},
+        {action:'jobs',label:'💼 Trabajos'},
+        {action:'gps',label:'📍 GPS'},
+        {action:'inventory',label:'🎒 Inventario'},
+        {action:'phoneChat',label:'💬 Chat global'},
+        {action:'call911',label:'🚨 Llamar al 911'},
+        {action:'emotes',label:'🎭 Acciones RP'},
+        {action:'admin',label:'🛠️ Administración'}
+      ]));
+    }
+    function emotes(){
+      setPanel('🎭 Acciones RP',buttons([
+        {action:'emote',value:'saluda',label:'👋 Saludar'},
+        {action:'emote',value:'manos arriba',label:'🙌 Manos arriba'},
+        {action:'emote',value:'baila',label:'💃 Bailar'},
+        {action:'emote',value:'está en una llamada',label:'📞 Llamar'}
+      ]));
+    }
+    function policeTools(){
+      if(!['Policía','SWAT','Detective','Administrador'].includes(state.job)){toast('Solo policías: solicita el puesto primero.');return}
+      setPanel('👮 Herramientas policiales',buttons([
+        {action:'cuff',label:state.cuffed?'🔓 Quitar esposas':'⛓️ Esposarme / soltarme'},
+        {action:'star',label:'⭐ Aumentar búsqueda'},
+        {action:'fine',label:'🧾 Cobrar multa RP · +$500'},
+        {action:'arrest',label:'🚔 Cumplir condena en cárcel'},
+        {action:'radio',label:'📻 Usar radio policial'}
+      ]));
+    }
+
+    const carCatalog={
+      compact:{name:'Carro Económico',price:3500,color:0x888888},
+      sport:{name:'Deportivo Rojo',price:7000,color:0xe32a35},
+      suv:{name:'SUV Premium',price:10000,color:0xe9e9e9},
+      luxury:{name:'Sedán de lujo',price:15000,color:0x171b22},
+      super:{name:'Superdeportivo',price:28000,color:0xe2bb28},
+      patrol:{name:'Patrulla Policía',price:18000,color:0x244b91}
+    };
+    const housePrices={'Apartamento':9000,'Casa familiar':22000,'Casa con piscina':45000,'Mansión':90000};
+    function recruit(job){
+      state.job=job;state.gang='';state.cuffed=false;
+      if(['Policía','SWAT','Detective','Guardia de prisión'].includes(job))state.clothes='#2459a6';
+      if(['Médico','Enfermero'].includes(job))state.clothes='#f0f0e9';
+      player.userData.torso.material.color.set(state.clothes);state.inventory.push('🛠️ Herramientas: '+job);
+      setHud();closePanel();toast('Solicitud aceptada: '+job);
+    }
+    function buyCar(id){
+      const c=carCatalog[id];if(!c||!pay(c.price))return;
+      if(state.ownedCar)scene.remove(state.ownedCar);
+      state.ownedCar=makeCar(c.color);state.ownedCar.position.set(-65,0,83);cars.push(state.ownedCar);
+      state.car=state.ownedCar;state.fuel=100;setHud();closePanel();toast('Compraste '+c.name+'. Está frente al concesionario.');
+    }
+    function buyHouse(name){
+      const price=housePrices[name];if(!price||!pay(price))return;
+      state.house=name;closePanel();toast('Compraste: '+name);
+    }
+    function buyItem(raw){
+      const [item,costText]=raw.split('|');const cost=Number(costText);
+      if(!item||!Number.isFinite(cost)||!pay(cost))return;
+      state.inventory.push(item);toast('Guardado en inventario: '+item);
+    }
+    function fillFuel(){
+      if(state.fuel>=100){toast('El tanque ya está lleno.');return}
+      if(pay(250)){state.fuel=100;setHud();toast('Tanque lleno.')}
+    }
+    function action(name,value=''){
+      switch(name){
+        case 'interact':interact();break;
+        case 'car':toggleCar();break;
+        case 'phone':phonePanel();break;
+        case 'chat':$('chatInput').focus();break;
+        case 'inventory':openInventory();break;
+        case 'jobs':openJobs();break;
+        case 'gps':gpsPanel();break;
+        case 'emotes':emotes();break;
+        case 'admin':adminPanel();break;
+        case 'job':recruit(value);break;
+        case 'policeTools':policeTools();break;
+        case 'report':toast('🚨 Denuncia registrada. Patrulla avisada por radio RP.');break;
+        case 'payFine':if(pay(500)){state.wanted=0;setHud();toast('Multa pagada; búsqueda cancelada.')}break;
+        case 'heal':if(pay(200)){state.health=100;setHud();toast('❤️ Salud restaurada.')}break;
+        case 'revive':
+          if(state.health<100){state.health=100;setHud();earn(700,'Ciudadano reanimado');}
+          else toast('No hay ciudadanos heridos cerca.');
+          break;
+        case 'buyCar':buyCar(value);break;
+        case 'buyHouse':buyHouse(value);break;
+        case 'sleep':
+          if(state.house==='Ninguna')toast('Primero compra una propiedad.');
+          else{state.health=100;state.hunger=Math.max(50,state.hunger);state.thirst=Math.max(50,state.thirst);setHud();toast('Descansaste en tu '+state.house+'.')}
+          break;
+        case 'deposit':
+          if(state.cash>=1000){state.cash-=1000;state.bank+=1000;setHud();toast('Depósito realizado.')}else toast('No tienes $1,000 en efectivo.');
+          break;
+        case 'withdraw':
+          if(state.bank>=1000){state.bank-=1000;state.cash+=1000;setHud();toast('Retiro realizado.')}else toast('No tienes $1,000 en el banco.');
+          break;
+        case 'shift':earn(Number(value),'Turno completado');break;
+        case 'repair':
+          if(!state.inCar&&!cars.some(c=>c.position.distanceTo(player.position)<7))toast('Acércate a un vehículo.');
+          else if(pay(300))toast('Vehículo reparado.');
+          break;
+        case 'tune':
+          if(!state.car){toast('Compra y conduce un vehículo primero.');break}
+          if(pay(800)){state.car.children[0].material.color.setHSL(Math.random(),.78,.5);toast('Tuning aplicado.')}
+          break;
+        case 'wardrobe':
+          if(pay(200)){state.clothes=value;player.userData.torso.material.color.set(value);toast('Ropa cambiada.')}
+          break;
+        case 'barber':if(pay(150))toast('Corte de pelo actualizado.');break;
+        case 'eat':if(pay(80)){state.hunger=100;setHud();toast('Comiste. Hambre al máximo.')}break;
+        case 'drink':if(pay(50)){state.thirst=100;setHud();toast('Bebiste agua. Sed al máximo.')}break;
+        case 'storeFood':if(pay(80)){state.inventory.push('🍔 Hamburguesa');toast('Hamburguesa guardada.')}break;
+        case 'license':if(pay(1000)){state.license=true;state.inventory.push('🪪 Licencia de armas');toast('Licencia RP obtenida.')}break;
+        case 'buyItem':buyItem(value);break;
+        case 'fillFuel':fillFuel();break;
+        case 'release':
+          if(state.cuffed||state.wanted){state.cuffed=false;state.wanted=0;player.position.set(-178,0,-66);setHud();toast('Condena RP cumplida.')}
+          else toast('No tienes condena pendiente.');
+          break;
+        case 'gang':
+          state.job='Pandillero';state.gang='Pandilla del Barrio';state.wanted=Math.max(1,state.wanted);
+          state.clothes='#a83232';player.userData.torso.material.color.set(state.clothes);setHud();closePanel();toast('Te uniste a la pandilla.');
+          break;
+        case 'blackMarket':
+          setPanel('🕶️ Mercado negro',buttons([
+            {action:'buyItem',value:'🔓 Ganzúa|600',label:'🔓 Ganzúa · $600'},
+            {action:'buyItem',value:'🎭 Máscara|400',label:'🎭 Máscara · $400'},
+            {action:'risk',label:'💰 Trabajo ilegal de roleplay'}
+          ]));break;
+        case 'risk':state.wanted=Math.min(5,state.wanted+2);setHud();toast('La policía te busca: '+state.wanted+' ⭐');break;
+        case 'teleport':{
+          const p=places.find(x=>x.id===value);if(p){const o=state.inCar?state.car:player;o.position.set(p.x,0,p.z+19);closePanel()}
+          break;
+        }
+        case 'phoneBank':toast('Efectivo $'+state.cash+' · Banco $'+state.bank);break;
+        case 'phoneChat':closePanel();$('chatInput').focus();break;
+        case 'call911':toast('🚨 911: aviso RP enviado a los jugadores conectados.');sendChatMessage('🚨 '+state.name+' solicita asistencia al 911.');break;
+        case 'emote':closePanel();logChat('🎭 '+state.name+' '+value+'.');sendChatMessage('🎭 '+state.name+' '+value+'.');break;
+        case 'cuff':state.cuffed=!state.cuffed;setHud();toast(state.cuffed?'Esposas colocadas.':'Esposas retiradas.');break;
+        case 'star':state.wanted=Math.min(5,state.wanted+1);setHud();toast('Nivel de búsqueda: '+state.wanted);break;
+        case 'fine':earn(500,'Multa RP cobrada');break;
+        case 'arrest':state.cuffed=true;state.wanted=0;player.position.set(-178,0,-66);setHud();toast('Detenido y trasladado a la cárcel.');break;
+        case 'radio':toast('📻 Central: unidades, patrullen el centro.');break;
+      }
+    }
+    $('panelBody').addEventListener('click',e=>{
+      const b=e.target.closest('[data-action]');if(b)action(b.dataset.action,b.dataset.value||'');
+    });
+
+    function adminPanel(){
+      setPanel('🛠️ Administración',`<p><b>Las funciones administrativas están desactivadas en esta versión estática.</b></p>
+        <p>GitHub Pages no puede ocultar ni validar una contraseña en el navegador. Para proteger dinero, teletransportes y anuncios globales hace falta autenticar las acciones en un servidor privado.</p>
+        <p class="hint">No se ha incluido ninguna contraseña ni autoridad administrativa pública en el HTML.</p>`);
+    }
+    function toggleCar(){
+      if(state.cuffed){toast('No puedes conducir esposado.');return}
+      if(state.inCar){
+        state.inCar=false;state.speed=0;
+        player.visible=true;player.position.set(state.car.position.x+2.6,0,state.car.position.z);
+        $('speed').classList.add('hidden');return;
+      }
+      const near=cars.filter(c=>c.visible).sort((a,b)=>a.position.distanceTo(player.position)-b.position.distanceTo(player.position))[0];
+      if(!near||near.position.distanceTo(player.position)>6){toast('Acércate a un vehículo.');return}
+      if(state.fuel<=0){toast('Sin gasolina. Ve a la gasolinera.');return}
+      state.car=near;state.inCar=true;player.visible=false;state.yaw=near.rotation.y;
+      $('speed').classList.remove('hidden');toast('Subiste al vehículo.');
+    }
+
+    function joinServer(server){
+      state.name=$('nameInput').value.trim().slice(0,24)||'Jugador';
+      state.server=server;state.clothes=$('clothes').value;
+      player.userData.torso.material.color.set(state.clothes);
+      $('menu').classList.add('hidden');
+      ['hud','rightHud','chat','chatForm','minimap','controls'].forEach(id=>$(id).classList.remove('hidden'));
+      $('hudServer').textContent='🌐 '+serverNames[server];setHud();
+      logChat('Sistema: Bienvenido a Christopher State RP · '+serverNames[server]);
+      connectMultiplayer(server);
+    }
+    document.querySelectorAll('[data-server]').forEach(b=>b.addEventListener('click',()=>joinServer(b.dataset.server)));
+
+    function connectMultiplayer(server){
+      if(!window.Gun){logChat('Sistema: Gun.js no cargó; jugarás sin multijugador.');return}
+      try{
+        state.gun=Gun({peers:['https://relay.peer.ooo/gun','https://gun-manhattan.herokuapp.com/gun'],localStorage:false});
+        state.room=state.gun.get('christopher-state-rp-v2').get(server);
+        state.playerId=Math.random().toString(36).slice(2);
+        remoteLayer=state.room.get('players');
+        remoteLayer.map().on((data,id)=>{
+          if(!data||id===state.playerId)return;
+          if(Date.now()-(Number(data.t)||0)>15000){removeRemote(id);return}
+          let entry=state.players[id];
+          if(!entry){
+            const mesh=makePerson(0x33b8ae);mesh.userData.name=String(data.name||'Jugador').slice(0,24);
+            scene.add(mesh);entry=state.players[id]={mesh,lastSeen:Date.now()};
           }
+          entry.mesh.position.set(safeNumber(data.x),0,safeNumber(data.z));
+          entry.mesh.rotation.y=safeNumber(data.a);
+          entry.lastSeen=Date.now();
         });
+        state.room.get('chat').map().on((data,id)=>{
+          if(!data||id===state.lastChat)return;
+          const time=Number(data.t)||0;if(Date.now()-time>12000)return;
+          state.lastChat=id;
+          const name=String(data.name||'Jugador').slice(0,24);
+          const message=String(data.msg||'').slice(0,160);
+          if(message)logChat('💬 '+name+': '+message);
+        });
+        state.sendTimer=setInterval(()=>{
+          if(!state.room)return;
+          const o=state.inCar?state.car:player;
+          state.room.get('players').get(state.playerId).put({
+            name:state.name,x:o.position.x,z:o.position.z,a:state.inCar?state.car.rotation.y:player.rotation.y,
+            t:Date.now(),job:state.job
+          });
+          for(const [id,p] of Object.entries(state.players))if(Date.now()-p.lastSeen>15000)removeRemote(id);
+          $('online').textContent=String(Object.keys(state.players).length+1);
+        },800);
+        logChat('Sistema: conectando al relay público de Gun.js…');
+      }catch(error){console.error(error);logChat('Sistema: no se pudo iniciar el multijugador.')}
+    }
+    function removeRemote(id){
+      const entry=state.players[id];if(entry){scene.remove(entry.mesh);delete state.players[id]}
+    }
+    function sendChatMessage(raw){
+      const msg=String(raw||'').trim().slice(0,160);if(!msg)return;
+      if(Date.now()-state.lastSent<650){toast('Espera un momento antes de enviar otro mensaje.');return}
+      state.lastSent=Date.now();logChat('💬 '+state.name+': '+msg);
+      if(state.room)state.room.get('chat').get(Date.now()+'-'+Math.random().toString(36).slice(2)).put({name:state.name,msg,t:Date.now()});
+    }
+    function submitChat(){
+      const input=$('chatInput');const msg=input.value;input.value='';input.blur();sendChatMessage(msg);
+    }
+    $('sendChat').addEventListener('click',submitChat);
+    $('chatInput').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();submitChat()}});
+
+    const moveKeys={KeyW:'w',ArrowUp:'w',KeyA:'a',ArrowLeft:'a',KeyS:'s',ArrowDown:'s',KeyD:'d',ArrowRight:'d'};
+    window.addEventListener('keydown',e=>{
+      if(e.target.matches('input,select,textarea'))return;
+      if(moveKeys[e.code]){state.keys[moveKeys[e.code]]=true;e.preventDefault();return}
+      if(e.repeat||!$('menu').classList.contains('hidden')||!$('panel').classList.contains('hidden'))return;
+      if(e.code==='KeyE')interact();if(e.code==='KeyF')toggleCar();
+      if(e.code==='KeyP')phonePanel();if(e.code==='Enter')$('chatInput').focus();
+    });
+    window.addEventListener('keyup',e=>{if(moveKeys[e.code])state.keys[moveKeys[e.code]]=false});
+    function clearKeys(){state.keys=Object.create(null)}
+    window.addEventListener('blur',clearKeys);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)clearKeys()});
+
+    function bindHold(button,press,release){
+      const start=e=>{e.preventDefault();if(button.setPointerCapture&&e.pointerId!==undefined)button.setPointerCapture(e.pointerId);press();button.classList.add('active')};
+      const end=e=>{if(e)e.preventDefault();release();button.classList.remove('active')};
+      if(window.PointerEvent){
+        button.addEventListener('pointerdown',start);
+        ['pointerup','pointercancel','lostpointercapture'].forEach(t=>button.addEventListener(t,end));
+      }else{
+        button.addEventListener('touchstart',start,{passive:false});
+        ['touchend','touchcancel'].forEach(t=>button.addEventListener(t,end,{passive:false}));
       }
     }
-    laneMarks();
-
-    const buildingColors = [0xb5a99a, 0x829dab, 0xc3a08d, 0xd0c7a8, 0x747e86];
-    function building(x, z, w, d, h, color) {
-      const group = new THREE.Group();
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(w, h, d),
-        new THREE.MeshStandardMaterial({ color, roughness: .8 })
-      );
-      mesh.position.y = h / 2 + .35;
-      mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
-      const roof = new THREE.Mesh(
-        new THREE.BoxGeometry(w + 1, .5, d + 1),
-        new THREE.MeshStandardMaterial({ color: 0x55565a })
-      );
-      roof.position.y = h + .6;
-      roof.castShadow = true;
-      group.add(roof);
-      group.position.set(x, 0, z);
-      scene.add(group);
-      return group;
-    }
-
-    for (let x = -240; x <= 240; x += 60) {
-      for (let z = -240; z <= 240; z += 60) {
-        if (Math.abs(x) < 45 || Math.abs(z) < 45 || Math.abs(x) > 155 && Math.abs(x) < 205) continue;
-        const w = 22 + (Math.abs(x + z) % 13);
-        const d = 22 + (Math.abs(x - z) % 11);
-        const h = 14 + (Math.abs(x * 3 + z) % 38);
-        building(x, z, w, d, h, buildingColors[Math.abs((x + z) / 60) % buildingColors.length | 0]);
-      }
-    }
-
-    function palm(x, z) {
-      const group = new THREE.Group();
-      const trunk = new THREE.Mesh(
-        new THREE.CylinderGeometry(.35, .55, 7, 7),
-        new THREE.MeshStandardMaterial({ color: 0x82603c })
-      );
-      trunk.position.y = 3.5;
-      trunk.castShadow = true;
-      group.add(trunk);
-      const crown = new THREE.Mesh(
-        new THREE.SphereGeometry(2.2, 8, 7),
-        new THREE.MeshStandardMaterial({ color: 0x247a40 })
-      );
-      crown.position.y = 7.2;
-      crown.castShadow = true;
-      group.add(crown);
-      group.position.set(x, 0, z);
-      scene.add(group);
-    }
-    for (let i = -220; i <= 220; i += 28) {
-      palm(23, i); palm(-23, i); palm(203, i); palm(-203, i);
-    }
-
-    const player = new THREE.Group();
-    const torso = new THREE.Mesh(new THREE.CylinderGeometry(.55, .65, 1.5, 10), new THREE.MeshStandardMaterial({ color: 0x3c78c5 }));
-    torso.position.y = 1.45; torso.castShadow = true; player.add(torso);
-    const head = new THREE.Mesh(new THREE.SphereGeometry(.48, 12, 8), new THREE.MeshStandardMaterial({ color: 0xb97a55 }));
-    head.position.y = 2.75; head.castShadow = true; player.add(head);
-    scene.add(player);
-    player.position.set(0, 0, 25);
-
-    function makeCar(color) {
-      const car = new THREE.Group();
-      const body = new THREE.Mesh(new THREE.BoxGeometry(2.3, .85, 4.6), new THREE.MeshStandardMaterial({ color, metalness: .25, roughness: .38 }));
-      body.position.y = .75; body.castShadow = true; car.add(body);
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(1.95, .75, 2.25), new THREE.MeshStandardMaterial({ color: 0x1a252e, metalness: .5, roughness: .25 }));
-      cabin.position.set(0, 1.48, -.25); cabin.castShadow = true; car.add(cabin);
-      [-1.2, 1.2].forEach(x => [-1.5, 1.5].forEach(z => {
-        const wheel = new THREE.Mesh(new THREE.CylinderGeometry(.44, .44, .28, 12), new THREE.MeshStandardMaterial({ color: 0x111111 }));
-        wheel.rotation.z = Math.PI / 2; wheel.position.set(x, .45, z); wheel.castShadow = true; car.add(wheel);
-      }));
-      scene.add(car);
-      return car;
-    }
-
-    const cars = [];
-    const carStart = [
-      [0, 10, 0, 0x55595e],
-      [180, -40, 0, 0xf0c44b],
-      [-180, 90, Math.PI, 0x9f2d2d]
-    ];
-    carStart.forEach(([x, z, r, c]) => {
-      const car = makeCar(c); car.position.set(x, 0, z); car.rotation.y = r;
-      cars.push(car);
+    document.querySelectorAll('[data-move]').forEach(b=>bindHold(b,
+      ()=>{state.keys[b.dataset.move]=true},()=>{state.keys[b.dataset.move]=false}
+    ));
+    document.querySelectorAll('[data-action]').forEach(b=>{
+      if(['gas','brake'].includes(b.dataset.action)){
+        bindHold(b,()=>{state.keys[b.dataset.action]=true},()=>{state.keys[b.dataset.action]=false});
+      }else b.addEventListener('click',()=>action(b.dataset.action));
     });
 
-    const missionMarker = new THREE.Mesh(
-      new THREE.CylinderGeometry(3, 3, .25, 32),
-      new THREE.MeshBasicMaterial({ color: 0x5cff70, transparent: true, opacity: .9 })
-    );
-    missionMarker.position.set(-35, .45, -70);
-    scene.add(missionMarker);
-
-    let inCar = null, speed = 0, angle = 0, money = 5000, health = 100, missionDone = false, wanted = 0;
-    const keys = {};
-    const keyNames = ["KeyW","KeyA","KeyS","KeyD","KeyE","KeyB","ShiftLeft"];
-    window.addEventListener("keydown", e => { keys[e.code] = true; if (e.code === "KeyE") toggleCar(); });
-    window.addEventListener("keyup", e => keys[e.code] = false);
-
-    document.querySelectorAll("button[data-key]").forEach(button => {
-      const code = button.dataset.key;
-      const press = e => { e.preventDefault(); keys[code] = true; button.classList.add("active"); if (code === "KeyE") toggleCar(); };
-      const release = e => { e.preventDefault(); keys[code] = false; button.classList.remove("active"); };
-      button.addEventListener("pointerdown", press);
-      button.addEventListener("pointerup", release);
-      button.addEventListener("pointercancel", release);
-      button.addEventListener("lostpointercapture", release);
+    let dragging=false,lastX=0,lastY=0;
+    renderer.domElement.addEventListener('pointerdown',e=>{
+      if(e.pointerType==='mouse'&&e.button!==0)return;
+      dragging=true;lastX=e.clientX;lastY=e.clientY;
+      if(renderer.domElement.setPointerCapture)renderer.domElement.setPointerCapture(e.pointerId);
     });
+    renderer.domElement.addEventListener('pointermove',e=>{
+      if(!dragging)return;
+      const dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;
+      state.yaw-=dx*.006;state.pitch=clamp(state.pitch+dy*.004,-.05,.72);
+    });
+    ['pointerup','pointercancel','lostpointercapture'].forEach(t=>renderer.domElement.addEventListener(t,()=>dragging=false));
 
-    function toast(text) {
-      const el = document.getElementById("toast");
-      el.textContent = text; el.style.opacity = 1;
-      clearTimeout(toast.timer);
-      toast.timer = setTimeout(() => el.style.opacity = 0, 2200);
+    const map=$('mapCanvas').getContext('2d');
+    function drawMap(){
+      const s=160;map.clearRect(0,0,s,s);map.fillStyle='#35563c';map.fillRect(0,0,s,s);
+      map.fillStyle='#343a40';
+      for(let i=-240;i<=240;i+=80){
+        const x=80+(i-(state.inCar?state.car.position.x:player.position.x))*.22;
+        const z=80+(i-(state.inCar?state.car.position.z:player.position.z))*.22;
+        map.fillRect(x-2,0,4,s);map.fillRect(0,z-2,s,4);
+      }
+      for(const p of places){
+        const x=80+(p.x-(state.inCar?state.car.position.x:player.position.x))*.22;
+        const z=80+(p.z-(state.inCar?state.car.position.z:player.position.z))*.22;
+        if(x>0&&x<s&&z>0&&z<s){map.fillStyle='#ffd55d';map.beginPath();map.arc(x,z,3,0,Math.PI*2);map.fill()}
+      }
+      for(const p of Object.values(state.players)){
+        const x=80+(p.mesh.position.x-(state.inCar?state.car.position.x:player.position.x))*.22;
+        const z=80+(p.mesh.position.z-(state.inCar?state.car.position.z:player.position.z))*.22;
+        if(x>0&&x<s&&z>0&&z<s){map.fillStyle='#44f1dc';map.beginPath();map.arc(x,z,3,0,Math.PI*2);map.fill()}
+      }
+      map.fillStyle='#fff';map.beginPath();map.arc(80,80,4,0,Math.PI*2);map.fill();
     }
-
-    function toggleCar() {
-      if (inCar) {
-        inCar = null;
-        player.position.copy(cars[0].position);
-        player.position.x += 2.2;
-        toast("Salida del vehículo");
-      } else {
-        const near = cars.find(car => car.position.distanceTo(player.position) < 4);
-        if (near) {
-          inCar = near;
-          angle = near.rotation.y;
-          toast("Vehículo ocupado");
+    function update(dt){
+      const o=state.inCar?state.car:player;
+      const playing=$('menu').classList.contains('hidden')&&$('panel').classList.contains('hidden')&&document.activeElement!==$('chatInput');
+      if(playing&&!state.cuffed){
+        if(state.inCar){
+          const accel=state.keys.gas||state.keys.w;const brake=state.keys.brake||state.keys.s;
+          if(accel&&state.fuel>0)state.speed+=10*dt;
+          if(brake)state.speed-=16*dt;
+          state.speed*=Math.pow(.985,dt*60);
+          state.speed=clamp(state.speed,-8,24);
+          const steer=(state.keys.a?1:0)-(state.keys.d?1:0);
+          if(Math.abs(state.speed)>.12)state.car.rotation.y+=steer*dt*(.8+Math.min(Math.abs(state.speed)*.035,.9));
+          state.car.position.x-=Math.sin(state.car.rotation.y)*state.speed*dt;
+          state.car.position.z-=Math.cos(state.car.rotation.y)*state.speed*dt;
+          state.car.position.x=clamp(state.car.position.x,-275,275);state.car.position.z=clamp(state.car.position.z,-275,275);
+          state.fuel=Math.max(0,state.fuel-Math.abs(state.speed)*dt*.018);
+          player.position.copy(state.car.position);
+          $('speed').textContent='🚗 '+Math.round(Math.abs(state.speed)*7)+' km/h';
+        }else{
+          let x=(state.keys.d?1:0)-(state.keys.a?1:0),z=(state.keys.s?1:0)-(state.keys.w?1:0);
+          if(x||z){
+            const len=Math.hypot(x,z);x/=len;z/=len;
+            const forwardX=-Math.sin(state.yaw),forwardZ=-Math.cos(state.yaw);
+            const rightX=Math.cos(state.yaw),rightZ=-Math.sin(state.yaw);
+            player.position.x+=(forwardX*z+rightX*x)*6.8*dt;
+            player.position.z+=(forwardZ*z+rightZ*x)*6.8*dt;
+            player.rotation.y=Math.atan2(-(forwardX*z+rightX*x),-(forwardZ*z+rightZ*x));
+          }
+          player.position.x=clamp(player.position.x,-275,275);player.position.z=clamp(player.position.z,-275,275);
         }
       }
-    }
-
-    const movement = new THREE.Vector3();
-    let last = performance.now();
-    function update(dt) {
-      if (inCar) {
-        const accelerate = keys.KeyW || keys.ShiftLeft ? 1 : 0;
-        const brake = keys.KeyS || keys.KeyB ? 1 : 0;
-        if (accelerate) speed += 13 * dt;
-        if (brake) speed -= 20 * dt;
-        speed *= Math.pow(.986, dt * 60);
-        speed = THREE.MathUtils.clamp(speed, -7, 24);
-        if (Math.abs(speed) > .15) {
-          const steer = (keys.KeyA ? 1 : 0) - (keys.KeyD ? 1 : 0);
-          angle += steer * dt * (0.9 + Math.min(Math.abs(speed) * .035, .8));
-          inCar.rotation.y = angle;
-        }
-        inCar.position.x -= Math.sin(angle) * speed * dt;
-        inCar.position.z -= Math.cos(angle) * speed * dt;
-        inCar.position.x = THREE.MathUtils.clamp(inCar.position.x, -265, 265);
-        inCar.position.z = THREE.MathUtils.clamp(inCar.position.z, -265, 265);
-        player.position.copy(inCar.position);
-      } else {
-        movement.set(0, 0, 0);
-        if (keys.KeyW) movement.z -= 1;
-        if (keys.KeyS) movement.z += 1;
-        if (keys.KeyA) movement.x -= 1;
-        if (keys.KeyD) movement.x += 1;
-        if (movement.lengthSq()) {
-          movement.normalize();
-          player.position.addScaledVector(movement, 7 * dt);
-          player.rotation.y = Math.atan2(movement.x, movement.z);
-        }
-        player.position.x = THREE.MathUtils.clamp(player.position.x, -265, 265);
-        player.position.z = THREE.MathUtils.clamp(player.position.z, -265, 265);
+      for(const n of npcs){
+        n.position.x+=Math.sin(n.userData.dir)*n.userData.speed*dt;
+        n.position.z+=Math.cos(n.userData.dir)*n.userData.speed*dt;
+        n.rotation.y=n.userData.dir;
+        if(Math.random()<dt*.12)n.userData.dir=Math.random()*Math.PI*2;
+        if(Math.abs(n.position.x)>250||Math.abs(n.position.z)>250)n.userData.dir+=Math.PI;
       }
-
-      if (!missionDone) {
-        if (player.position.distanceTo(missionMarker.position) < 7) {
-          missionDone = true;
-          money += 1250;
-          wanted = Math.min(wanted + 1, 5);
-          document.getElementById("missionText").textContent = "Entrega completada. Has ganado $1250.";
-          document.getElementById("money").textContent = money;
-          missionMarker.visible = false;
-          toast("MISIÓN COMPLETADA +$1250");
-        }
-      }
-
-      document.getElementById("health").textContent = health;
-      document.getElementById("wanted").textContent = "★".repeat(wanted) + "☆".repeat(5 - wanted);
-      missionMarker.rotation.y += dt * .8;
+      const p=nearestPlace();
+      $('location').textContent=p?p.name:'📍 Ciudad RP';
+      $('nearHint').textContent=p?'Toca ✋ para entrar':'Toca ✋ para opciones';
+      if(state.fuel<5&&state.needFuel){state.needFuel=false;toast('Combustible bajo. Busca una gasolinera.')}
+      if(state.fuel>10)state.needFuel=true;
+      for(const r of Object.values(state.players))r.mesh.visible=Date.now()-r.lastSeen<15000;
     }
-
-    function drawMap() {
-      const canvas = document.getElementById("mapCanvas");
-      const ctx = canvas.getContext("2d");
-      ctx.clearRect(0, 0, 170, 170);
-      ctx.fillStyle = "#4a7655"; ctx.fillRect(0, 0, 170, 170);
-      ctx.fillStyle = "#30343a";
-      ctx.fillRect(67, 0, 36, 170); ctx.fillRect(0, 67, 170, 36);
-      ctx.fillRect(13, 0, 10, 170); ctx.fillRect(147, 0, 10, 170);
-      ctx.fillStyle = "#e5e5e5";
-      ctx.fillRect(84, 0, 2, 170); ctx.fillRect(0, 84, 170, 2);
-      const active = inCar ? inCar.position : player.position;
-      const px = 85 + active.x / 265 * 82;
-      const py = 85 + active.z / 265 * 82;
-      ctx.save();
-      ctx.translate(px, py);
-      ctx.rotate(inCar ? -angle : -player.rotation.y);
-      ctx.fillStyle = "#55d7ff";
-      ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5, 6); ctx.lineTo(-5, 6); ctx.closePath(); ctx.fill();
-      ctx.restore();
-      ctx.fillStyle = "#64ff78";
-      ctx.beginPath(); ctx.arc(85 + missionMarker.position.x / 265 * 82, 85 + missionMarker.position.z / 265 * 82, 4, 0, Math.PI * 2); ctx.fill();
-    }
-
-    function animate(now) {
+    let last=performance.now();
+    function animate(now){
       requestAnimationFrame(animate);
-      const dt = Math.min((now - last) / 1000, .05);
-      last = now;
+      const dt=Math.min((now-last)/1000,.05);last=now;
       update(dt);
-
-      const target = inCar ? inCar.position : player.position;
-      const viewAngle = inCar ? angle : player.rotation.y;
-      const distance = inCar ? 11 : 7;
-      const desired = new THREE.Vector3(
-        target.x + Math.sin(viewAngle) * distance,
-        inCar ? 6 : 4.5,
-        target.z + Math.cos(viewAngle) * distance
+      const o=state.inCar?state.car:player;
+      const distance=state.inCar?13:9;
+      const desired=new THREE.Vector3(
+        o.position.x+Math.sin(state.yaw)*distance,
+        (state.inCar?6.5:5.2)+state.pitch*8,
+        o.position.z+Math.cos(state.yaw)*distance
       );
-      camera.position.lerp(desired, 1 - Math.pow(.001, dt));
-      camera.lookAt(target.x, inCar ? 1 : 1.5, target.z);
-      drawMap();
-      renderer.render(scene, camera);
+      camera.position.lerp(desired,1-Math.pow(.002,dt));
+      camera.lookAt(o.position.x,o.position.y+(state.inCar?1.2:1.5),o.position.z);
+      drawMap();renderer.render(scene,camera);
     }
-
-    window.addEventListener("resize", () => {
-      camera.aspect = innerWidth / innerHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(innerWidth, innerHeight);
+    window.addEventListener('resize',()=>{
+      camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);
     });
-    window.addEventListener("blur", () => Object.keys(keys).forEach(k => keys[k] = false));
+    setInterval(()=>{
+      if($('menu').classList.contains('hidden')&&$('panel').classList.contains('hidden')){
+        state.hunger=Math.max(0,state.hunger-1);state.thirst=Math.max(0,state.thirst-1);
+        if(state.hunger===0||state.thirst===0)state.health=Math.max(5,state.health-2);
+        setHud();
+      }
+    },30000);
     requestAnimationFrame(animate);
   })();
   </script>
